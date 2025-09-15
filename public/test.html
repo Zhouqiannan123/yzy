@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>测试页面</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        body {
+            font-family: 'PingFang SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px 20px;
+            text-align: center;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+        .content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.08);
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="header">
+            <h1>🎓 智能作业批阅系统测试</h1>
+            <p>当前状态：{{ status }}</p>
+        </div>
+        
+        <div class="content">
+            <h2>系统功能测试</h2>
+            <p>Vue.js 状态：{{ vueStatus }}</p>
+            <p>当前时间：{{ currentTime }}</p>
+            <button @click="testFunction" style="padding: 10px 20px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer;">
+                点击测试
+            </button>
+            <p v-if="testMessage">{{ testMessage }}</p>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    status: '正常运行',
+                    vueStatus: 'Vue.js 已加载',
+                    currentTime: new Date().toLocaleString(),
+                    testMessage: ''
+                };
+            },
+            mounted() {
+                console.log('Vue应用已挂载');
+                setInterval(() => {
+                    this.currentTime = new Date().toLocaleString();
+                }, 1000);
+            },
+            methods: {
+                testFunction() {
+                    this.testMessage = '✅ 测试成功！Vue.js 交互正常工作';
+                    console.log('测试函数被调用');
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

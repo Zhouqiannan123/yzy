@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>智能作业批阅系统 - 学校老师端演示</title>
+    <style>
+      body {
+        font-family: 'PingFang SC', -apple-system, BlinkMacSystemFont,
+          'Segoe UI', sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .welcome-container {
+        background: white;
+        border-radius: 20px;
+        padding: 40px;
+        text-align: center;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+        max-width: 600px;
+        margin: 20px;
+      }
+
+      .logo {
+        font-size: 48px;
+        margin-bottom: 20px;
+      }
+
+      h1 {
+        color: #1f2937;
+        font-size: 32px;
+        font-weight: 700;
+        margin-bottom: 15px;
+      }
+
+      .subtitle {
+        color: #6b7280;
+        font-size: 18px;
+        margin-bottom: 40px;
+        line-height: 1.6;
+      }
+
+      .demo-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin-bottom: 30px;
+      }
+
+      .demo-card {
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        border-radius: 15px;
+        padding: 25px;
+        text-decoration: none;
+        color: inherit;
+        transition: all 0.3s ease;
+        border: 1px solid #e5e7eb;
+      }
+
+      .demo-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+        border-color: #667eea;
+      }
+
+      .demo-icon {
+        font-size: 32px;
+        margin-bottom: 15px;
+      }
+
+      .demo-title {
+        font-size: 18px;
+        font-weight: 600;
+        color: #1f2937;
+        margin-bottom: 8px;
+      }
+
+      .demo-desc {
+        font-size: 14px;
+        color: #6b7280;
+        line-height: 1.5;
+      }
+
+      .features {
+        background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+        border-radius: 15px;
+        padding: 25px;
+        margin-top: 30px;
+      }
+
+      .features h3 {
+        color: #0369a1;
+        font-size: 20px;
+        margin-bottom: 15px;
+      }
+
+      .feature-list {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        text-align: left;
+      }
+
+      .feature-item {
+        color: #374151;
+        font-size: 14px;
+        padding: 5px 0;
+      }
+
+      @media (max-width: 768px) {
+        .demo-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .feature-list {
+          grid-template-columns: 1fr;
+        }
+
+        .welcome-container {
+          padding: 30px 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="welcome-container">
+      <div class="logo">🎓</div>
+      <h1>智能作业批阅系统</h1>
+      <p class="subtitle">
+        基于AI技术的K12教育智能化解决方案<br />为老师提供高效的作业批阅和数据分析工具
+      </p>
+
+      <div class="demo-grid">
+        <a href="./school-teacher-demo.html" class="demo-card">
+          <div class="demo-icon">📊</div>
+          <div class="demo-title">完整功能演示</div>
+          <div class="demo-desc">
+            体验完整的智能作业批阅系统，包含所有教学管理功能
+          </div>
+        </a>
+
+        <a href="./demo-fixed.html" class="demo-card">
+          <div class="demo-icon">⚡</div>
+          <div class="demo-title">简化版演示</div>
+          <div class="demo-desc">快速体验核心功能，轻量化的演示版本</div>
+        </a>
+      </div>
+
+      <div class="features">
+        <h3>🚀 核心功能特色</h3>
+        <div class="feature-list">
+          <div class="feature-item">📚 智能班级管理</div>
+          <div class="feature-item">📊 作业数据分析</div>
+          <div class="feature-item">👥 分层作业编排</div>
+          <div class="feature-item">🎯 个性化讲评脚本</div>
+          <div class="feature-item">📈 学习进度追踪</div>
+          <div class="feature-item">🔥 错因热力图分析</div>
+          <div class="feature-item">📱 家长实时互动</div>
+          <div class="feature-item">🎪 AI智能推荐</div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
