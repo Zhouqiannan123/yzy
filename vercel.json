@@ -1,0 +1,27 @@
+{
+  "routes": [
+    {
+      "src": "/",
+      "dest": "/index.html"
+    },
+    {
+      "src": "/demo",
+      "dest": "/school-teacher-demo.html"
+    },
+    {
+      "src": "/simple",
+      "dest": "/demo-fixed.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    }
+  ]
+}

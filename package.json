@@ -1,0 +1,25 @@
+{
+  "name": "intelligent-homework-grading-system",
+  "version": "1.0.0",
+  "description": "智能作业批阅系统 - K12教育智能化解决方案",
+  "main": "index.html",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "dev": "python3 -m http.server 8080"
+  },
+  "keywords": [
+    "education",
+    "AI",
+    "homework",
+    "grading",
+    "K12",
+    "teacher",
+    "analytics"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/intelligent-homework-grading-system.git"
+  }
+}

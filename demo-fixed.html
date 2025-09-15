@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>智能作业批阅系统 - 学校老师端演示</title>
+    <script src="./vue.js"></script>
+    <script src="https://unpkg.com/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://unpkg.com/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: 'PingFang SC', -apple-system, BlinkMacSystemFont,
+          'Segoe UI', sans-serif;
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+      }
+
+      .header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 25px 20px;
+        text-align: center;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .header h1 {
+        font-size: 32px;
+        font-weight: 700;
+        margin-bottom: 8px;
+        position: relative;
+        z-index: 1;
+      }
+
+      .header .subtitle {
+        font-size: 18px;
+        opacity: 0.9;
+        position: relative;
+        z-index: 1;
+      }
+
+      .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 30px 20px;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 25px;
+        margin-bottom: 40px;
+      }
+
+      .stat-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 30px;
+        border-radius: 20px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        transition: all 0.3s ease;
+      }
+
+      .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(102, 126, 234, 0.4);
+      }
+
+      .stat-number {
+        font-size: 48px;
+        font-weight: 800;
+        margin-bottom: 10px;
+      }
+
+      .stat-label {
+        font-size: 16px;
+        opacity: 0.9;
+      }
+
+      .nav-tabs {
+        display: flex;
+        background: white;
+        border-radius: 15px;
+        padding: 8px;
+        margin-bottom: 30px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        overflow-x: auto;
+      }
+
+      .nav-tab {
+        flex: 1;
+        padding: 15px 20px;
+        text-align: center;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: 600;
+        color: #6b7280;
+        transition: all 0.3s ease;
+        white-space: nowrap;
+        min-width: 120px;
+      }
+
+      .nav-tab:hover {
+        background: #f3f4f6;
+        color: #374151;
+      }
+
+      .nav-tab.active {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+      }
+
+      .content-card {
+        background: white;
+        border-radius: 20px;
+        padding: 30px;
+        box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08);
+        margin-bottom: 25px;
+        border: 1px solid #f0f0f0;
+      }
+
+      .card-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: #1f2937;
+        margin-bottom: 25px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .btn {
+        padding: 12px 24px;
+        border: none;
+        border-radius: 10px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        color: white;
+      }
+
+      .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(59, 130, 246, 0.3);
+      }
+
+      .notification {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+        padding: 15px 25px;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(16, 185, 129, 0.3);
+        z-index: 1500;
+        transform: translateX(400px);
+        transition: transform 0.3s ease;
+      }
+
+      .notification.show {
+        transform: translateX(0);
+      }
+
+      .fade-in {
+        animation: fadeIn 0.5s ease-in;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* 数据分析样式 */
+      .analysis-summary {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 20px;
+        margin-bottom: 20px;
+      }
+
+      .summary-item {
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        padding: 20px;
+        border-radius: 12px;
+        border-left: 4px solid #667eea;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .summary-label {
+        font-size: 14px;
+        color: #6b7280;
+        font-weight: 600;
+      }
+
+      .summary-value {
+        font-size: 20px;
+        font-weight: 700;
+        color: #1f2937;
+      }
+
+      .summary-value.excellent {
+        color: #059669;
+      }
+
+      .summary-value.good {
+        color: #0369a1;
+      }
+
+      .summary-trend {
+        font-size: 14px;
+        color: #059669;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <!-- 通知 -->
+      <div
+        v-if="notification.show"
+        class="notification"
+        :class="{show: notification.show}"
+      >
+        {{ notification.message }}
+      </div>
+
+      <div class="header">
+        <h1>🎓 智能作业批阅系统</h1>
+        <p class="subtitle">学校老师端 - 王老师，您好！当前管理：三年级2班</p>
+      </div>
+
+      <div class="container">
+        <!-- 数据概览 -->
+        <div class="stats-grid fade-in">
+          <div class="stat-card">
+            <div class="stat-number">45</div>
+            <div class="stat-label">👥 班级学生总数</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-number">89%</div>
+            <div class="stat-label">📱 家长绑定率</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-number">156</div>
+            <div class="stat-label">📝 本周作业提交</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-number">8.2</div>
+            <div class="stat-label">⭐ 平均作业得分</div>
+          </div>
+        </div>
+
+        <!-- 导航标签 -->
+        <div class="nav-tabs">
+          <div
+            class="nav-tab"
+            :class="{active: activeTab === 'classes'}"
+            @click="switchTab('classes')"
+          >
+            📚 班级管理
+          </div>
+          <div
+            class="nav-tab"
+            :class="{active: activeTab === 'homework'}"
+            @click="switchTab('homework')"
+          >
+            📊 作业数据
+          </div>
+          <div
+            class="nav-tab"
+            :class="{active: activeTab === 'grouping'}"
+            @click="switchTab('grouping')"
+          >
+            👥 分层编排
+          </div>
+          <div
+            class="nav-tab"
+            :class="{active: activeTab === 'lecture'}"
+            @click="switchTab('lecture')"
+          >
+            🎯 讲评脚本
+          </div>
+        </div>
+
+        <!-- 班级管理 -->
+        <div v-show="activeTab === 'classes'" class="fade-in">
+          <div class="content-card">
+            <h3 class="card-title">📚 我的班级管理</h3>
+            <p>当前管理班级：三年级2班</p>
+            <p>学生数量：45人 | 已绑定家长：40人 | 绑定率：89%</p>
+            <br />
+            <button
+              class="btn btn-primary"
+              @click="showNotification('🎉 二维码生成功能演示')"
+            >
+              📱 生成班级二维码
+            </button>
+          </div>
+        </div>
+
+        <!-- 作业数据 -->
+        <div v-show="activeTab === 'homework'" class="fade-in">
+          <!-- 本周作业完成统计 -->
+          <div class="content-card">
+            <h3 class="card-title">📊 本周作业完成统计</h3>
+            <div id="homeworkChart" style="width: 100%; height: 400px"></div>
+          </div>
+
+          <!-- 班级错因热力图 -->
+          <div class="content-card">
+            <h3 class="card-title">🔥 班级错因热力图</h3>
+            <div id="errorHeatmap" style="width: 100%; height: 500px"></div>
+          </div>
+
+          <!-- 数据分析总结 -->
+          <div class="content-card">
+            <h3 class="card-title">📈 智能分析报告</h3>
+            <div class="analysis-summary">
+              <div class="summary-item">
+                <span class="summary-label">📊 本周完成率：</span>
+                <span class="summary-value excellent">92.4%</span>
+                <span class="summary-trend">↗️ +3.2%</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">🎯 平均得分：</span>
+                <span class="summary-value good">8.2分</span>
+                <span class="summary-trend">↗️ +0.5分</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">🔥 主要错因：</span>
+                <span class="summary-value">小数计算 (28%)</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">👨‍🎓 建议：</span>
+                <span class="summary-value">加强小数点位值概念训练</span>
+              </div>
+            </div>
+            <br />
+            <button class="btn btn-primary" @click="generateDetailReport()">
+              📄 生成详细报告
+            </button>
+          </div>
+        </div>
+
+        <!-- 分层编排 -->
+        <div v-show="activeTab === 'grouping'" class="fade-in">
+          <div class="content-card">
+            <h3 class="card-title">🎯 智能分层作业编排</h3>
+            <p>✅ 符合"双减"政策要求</p>
+            <p>🟡 保底组：15名学生（建议时长20分钟）</p>
+            <p>🔵 达标组：25名学生（建议时长25分钟）</p>
+            <p>🟢 冲刺组：5名学生（建议时长30分钟）</p>
+            <br />
+            <button
+              class="btn btn-primary"
+              @click="showNotification('📤 作业下发成功！')"
+            >
+              📤 一键下发作业
+            </button>
+          </div>
+        </div>
+
+        <!-- 讲评脚本 -->
+        <div v-show="activeTab === 'lecture'" class="fade-in">
+          <div class="content-card">
+            <h3 class="card-title">🎯 明日讲评课脚本生成</h3>
+            <p>📝 基于错题数据自动生成教学脚本</p>
+            <p>🎪 包含课堂导入、错因分析、板书设计</p>
+            <p>📄 支持一键生成PPT课件</p>
+            <br />
+            <button
+              class="btn btn-primary"
+              @click="showNotification('🎉 PPT课件生成完成！')"
+            >
+              📄 一键生成PPT课件
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const { createApp } = Vue
+
+      createApp({
+        data() {
+          return {
+            activeTab: 'classes',
+            notification: {
+              show: false,
+              message: '',
+            },
+            // K12三年级数学作业数据
+            homeworkData: {
+              weeklyCompletion: [
+                { day: '周一', completed: 42, total: 45, rate: 93.3 },
+                { day: '周二', completed: 41, total: 45, rate: 91.1 },
+                { day: '周三', completed: 43, total: 45, rate: 95.6 },
+                { day: '周四', completed: 40, total: 45, rate: 88.9 },
+                { day: '周五', completed: 44, total: 45, rate: 97.8 },
+              ],
+              errorTypes: [
+                ['知识点', '错误次数', '学生人数'],
+                ['小数计算', 28, 15],
+                ['应用题理解', 22, 12],
+                ['单位换算', 18, 10],
+                ['图形面积', 15, 8],
+                ['分数比较', 12, 7],
+                ['口算题', 10, 6],
+                ['文字题', 8, 5],
+                ['估算', 6, 4],
+                ['规律题', 5, 3],
+                ['思维题', 3, 2],
+              ],
+            },
+            homeworkChart: null,
+            errorChart: null,
+          }
+        },
+        methods: {
+          switchTab(tab) {
+            this.activeTab = tab
+            this.showNotification(`切换到${this.getTabName(tab)}功能`)
+            // 切换到作业数据时初始化图表
+            if (tab === 'homework') {
+              this.$nextTick(() => {
+                this.initHomeworkChart()
+                this.initErrorHeatmap()
+              })
+            }
+          },
+          getTabName(tab) {
+            const names = {
+              classes: '班级管理',
+              homework: '作业数据',
+              grouping: '分层编排',
+              lecture: '讲评脚本',
+            }
+            return names[tab] || tab
+          },
+          showNotification(message) {
+            this.notification.message = message
+            this.notification.show = true
+            setTimeout(() => {
+              this.notification.show = false
+            }, 3000)
+          },
+          // 初始化作业完成统计图表
+          initHomeworkChart() {
+            if (this.homeworkChart) {
+              this.homeworkChart.dispose()
+            }
+            const chartDom = document.getElementById('homeworkChart')
+            if (!chartDom) return
+
+            this.homeworkChart = echarts.init(chartDom)
+            const option = {
+              title: {
+                text: '本周作业完成情况统计',
+                left: 'center',
+                textStyle: {
+                  fontSize: 16,
+                  fontWeight: 'bold',
+                  color: '#374151',
+                },
+              },
+              tooltip: {
+                trigger: 'axis',
+                formatter: function (params) {
+                  const data = params[0]
+                  const day = data.axisValue
+                  const completed = data.value[0]
+                  const total = data.value[1]
+                  const rate = data.value[2]
+                  return `${day}<br/>完成人数: ${completed}/${total}<br/>完成率: ${rate}%`
+                },
+              },
+              legend: {
+                data: ['完成人数', '完成率'],
+                top: 30,
+              },
+              xAxis: {
+                type: 'category',
+                data: this.homeworkData.weeklyCompletion.map(
+                  (item) => item.day
+                ),
+                axisLabel: {
+                  fontSize: 12,
+                  color: '#6b7280',
+                },
+              },
+              yAxis: [
+                {
+                  type: 'value',
+                  name: '人数',
+                  position: 'left',
+                  axisLabel: {
+                    formatter: '{value}人',
+                    fontSize: 12,
+                    color: '#6b7280',
+                  },
+                },
+                {
+                  type: 'value',
+                  name: '完成率',
+                  position: 'right',
+                  axisLabel: {
+                    formatter: '{value}%',
+                    fontSize: 12,
+                    color: '#6b7280',
+                  },
+                  max: 100,
+                },
+              ],
+              series: [
+                {
+                  name: '完成人数',
+                  type: 'bar',
+                  data: this.homeworkData.weeklyCompletion.map((item) => [
+                    item.completed,
+                    item.total,
+                    item.rate,
+                  ]),
+                  itemStyle: {
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                      { offset: 0, color: '#667eea' },
+                      { offset: 1, color: '#764ba2' },
+                    ]),
+                  },
+                  barWidth: '60%',
+                },
+                {
+                  name: '完成率',
+                  type: 'line',
+                  yAxisIndex: 1,
+                  data: this.homeworkData.weeklyCompletion.map(
+                    (item) => item.rate
+                  ),
+                  itemStyle: {
+                    color: '#f59e0b',
+                  },
+                  lineStyle: {
+                    color: '#f59e0b',
+                    width: 3,
+                  },
+                  symbol: 'circle',
+                  symbolSize: 8,
+                },
+              ],
+            }
+            this.homeworkChart.setOption(option)
+          },
+          // 初始化错因热力图
+          initErrorHeatmap() {
+            if (this.errorChart) {
+              this.errorChart.dispose()
+            }
+            const chartDom = document.getElementById('errorHeatmap')
+            if (!chartDom) return
+
+            this.errorChart = echarts.init(chartDom)
+            const option = {
+              title: {
+                text: '三年级2班 - 数学错因分析热力图',
+                left: 'center',
+                textStyle: {
+                  fontSize: 16,
+                  fontWeight: 'bold',
+                  color: '#374151',
+                },
+              },
+              tooltip: {
+                position: 'top',
+                formatter: function (params) {
+                  return `${params.data[0]}<br/>错误次数: ${params.data[1]}次<br/>涉及学生: ${params.data[2]}人`
+                },
+              },
+              grid: {
+                height: '70%',
+                top: '15%',
+                left: '15%',
+                right: '10%',
+              },
+              xAxis: {
+                type: 'category',
+                data: ['错误频次', '学生人数'],
+                splitArea: {
+                  show: true,
+                },
+                axisLabel: {
+                  fontSize: 12,
+                  color: '#6b7280',
+                },
+              },
+              yAxis: {
+                type: 'category',
+                data: this.homeworkData.errorTypes
+                  .slice(1)
+                  .map((item) => item[0])
+                  .reverse(),
+                splitArea: {
+                  show: true,
+                },
+                axisLabel: {
+                  fontSize: 12,
+                  color: '#6b7280',
+                },
+              },
+              visualMap: {
+                min: 0,
+                max: 30,
+                calculable: true,
+                orient: 'horizontal',
+                left: 'center',
+                bottom: '8%',
+                inRange: {
+                  color: ['#e0f2fe', '#0369a1', '#1e40af', '#dc2626'],
+                },
+              },
+              series: [
+                {
+                  name: '错因热力图',
+                  type: 'heatmap',
+                  data: this.homeworkData.errorTypes
+                    .slice(1)
+                    .map((item, index) => [
+                      0,
+                      index,
+                      item[1], // 错误次数
+                    ])
+                    .concat(
+                      this.homeworkData.errorTypes
+                        .slice(1)
+                        .map((item, index) => [
+                          1,
+                          index,
+                          item[2], // 学生人数
+                        ])
+                    ),
+                  label: {
+                    show: true,
+                    fontSize: 12,
+                    fontWeight: 'bold',
+                  },
+                  emphasis: {
+                    itemStyle: {
+                      shadowBlur: 10,
+                      shadowColor: 'rgba(0, 0, 0, 0.5)',
+                    },
+                  },
+                },
+              ],
+            }
+            this.errorChart.setOption(option)
+          },
+          // 生成详细报告
+          generateDetailReport() {
+            this.showNotification('📄 正在生成详细分析报告...')
+            setTimeout(() => {
+              this.showNotification(
+                '✅ 详细报告已生成！建议重点关注小数计算和应用题理解'
+              )
+            }, 2000)
+          },
+        },
+        mounted() {
+          console.log('智能作业批阅系统已启动')
+          this.showNotification('🎓 系统初始化完成！')
+        },
+      }).mount('#app')
+    </script>
+  </body>
+</html>

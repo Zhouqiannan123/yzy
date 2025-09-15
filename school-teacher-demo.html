@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>智能作业批阅系统 - 学校老师端演示</title>
-    <script src="./vue.js"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="https://unpkg.com/echarts@5.4.3/dist/echarts.min.js"></script>
     <script src="https://unpkg.com/qrcode@1.5.3/build/qrcode.min.js"></script>
     <style>
@@ -890,6 +890,101 @@
             </div>
           </div>
 
+          <!-- 智能分析报告 -->
+          <div class="content-card">
+            <h3 class="card-title">📈 智能分析报告</h3>
+            <div
+              style="
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+                gap: 20px;
+                margin-bottom: 20px;
+              "
+            >
+              <div
+                style="
+                  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+                  padding: 20px;
+                  border-radius: 12px;
+                  border-left: 4px solid #667eea;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 8px;
+                "
+              >
+                <span style="font-size: 14px; color: #6b7280; font-weight: 600"
+                  >📊 本周完成率：</span
+                >
+                <span style="font-size: 20px; font-weight: 700; color: #059669"
+                  >92.4%</span
+                >
+                <span style="font-size: 14px; color: #059669; font-weight: 600"
+                  >↗️ +3.2%</span
+                >
+              </div>
+              <div
+                style="
+                  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+                  padding: 20px;
+                  border-radius: 12px;
+                  border-left: 4px solid #667eea;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 8px;
+                "
+              >
+                <span style="font-size: 14px; color: #6b7280; font-weight: 600"
+                  >🎯 平均得分：</span
+                >
+                <span style="font-size: 20px; font-weight: 700; color: #0369a1"
+                  >8.2分</span
+                >
+                <span style="font-size: 14px; color: #059669; font-weight: 600"
+                  >↗️ +0.5分</span
+                >
+              </div>
+              <div
+                style="
+                  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+                  padding: 20px;
+                  border-radius: 12px;
+                  border-left: 4px solid #667eea;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 8px;
+                "
+              >
+                <span style="font-size: 14px; color: #6b7280; font-weight: 600"
+                  >🔥 主要错因：</span
+                >
+                <span style="font-size: 20px; font-weight: 700; color: #1f2937"
+                  >小数计算 (28%)</span
+                >
+              </div>
+              <div
+                style="
+                  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+                  padding: 20px;
+                  border-radius: 12px;
+                  border-left: 4px solid #667eea;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 8px;
+                "
+              >
+                <span style="font-size: 14px; color: #6b7280; font-weight: 600"
+                  >👨‍🎓 建议：</span
+                >
+                <span style="font-size: 20px; font-weight: 700; color: #1f2937"
+                  >加强小数点位值概念训练</span
+                >
+              </div>
+            </div>
+            <button class="btn btn-primary" @click="generateDetailReport()">
+              📄 生成详细报告
+            </button>
+          </div>
+
           <div class="content-card">
             <h3 class="card-title">👨‍🎓 学生作业详细数据</h3>
             <div class="student-grid">
@@ -1414,7 +1509,7 @@
             isLoading: false,
             notification: {
               show: false,
-              message: ''
+              message: '',
             },
             showProgress: false,
             progressTitle: '',
@@ -1670,6 +1765,29 @@
                 pendingReview: 3,
               },
             ],
+            // K12三年级数学作业详细数据
+            homeworkData: {
+              weeklyCompletion: [
+                { day: '周一', completed: 42, total: 45, rate: 93.3 },
+                { day: '周二', completed: 41, total: 45, rate: 91.1 },
+                { day: '周三', completed: 43, total: 45, rate: 95.6 },
+                { day: '周四', completed: 40, total: 45, rate: 88.9 },
+                { day: '周五', completed: 44, total: 45, rate: 97.8 },
+              ],
+              errorTypes: [
+                ['知识点', '错误次数', '学生人数'],
+                ['小数计算', 28, 15],
+                ['应用题理解', 22, 12],
+                ['单位换算', 18, 10],
+                ['图形面积', 15, 8],
+                ['分数比较', 12, 7],
+                ['口算题', 10, 6],
+                ['文字题', 8, 5],
+                ['估算', 6, 4],
+                ['规律题', 5, 3],
+                ['思维题', 3, 2],
+              ],
+            },
           }
         },
         mounted() {
@@ -1682,9 +1800,14 @@
             this.activeTab = tab
             this.$nextTick(() => {
               if (tab === 'homework') {
-                this.initHomeworkCharts()
+                // 延迟初始化图表，确保DOM完全渲染
+                setTimeout(() => {
+                  this.initHomeworkCharts()
+                }, 100)
               } else if (tab === 'errors') {
-                this.initErrorCharts()
+                setTimeout(() => {
+                  this.initErrorCharts()
+                }, 100)
               }
             })
           },
@@ -1835,6 +1958,14 @@
               }, 1000)
             }, 1500)
           },
+          generateDetailReport() {
+            this.showNotification('📄 正在生成详细分析报告...')
+            setTimeout(() => {
+              this.showNotification(
+                '✅ 详细报告已生成！建议重点关注小数计算和应用题理解'
+              )
+            }, 2000)
+          },
           generatePractice(student) {
             this.showProgressModal(
               '🎯 AI正在生成个性化练习...',
@@ -1943,36 +2074,88 @@
             this.initHomeworkCharts()
           },
           initHomeworkCharts() {
-            // 作业统计图表
+            // 检查ECharts是否已加载
+            if (typeof echarts === 'undefined') {
+              setTimeout(() => this.initHomeworkCharts(), 500)
+              return
+            }
+
+            // 本周作业完成统计图表 - 双轴图表
             const homeworkChartEl = document.getElementById('homeworkChart')
-            if (homeworkChartEl) {
+
+            if (homeworkChartEl && homeworkChartEl.offsetWidth > 0) {
+              // 清除可能存在的旧图表实例
+              echarts.dispose(homeworkChartEl)
               const homeworkChart = echarts.init(homeworkChartEl)
+
               homeworkChart.setOption({
                 title: {
-                  text: '每日作业完成情况',
-                  textStyle: { fontSize: 16, fontWeight: 'bold' },
+                  text: '本周作业完成情况统计',
+                  left: 'center',
+                  textStyle: {
+                    fontSize: 16,
+                    fontWeight: 'bold',
+                    color: '#374151',
+                  },
                 },
                 tooltip: {
                   trigger: 'axis',
-                  backgroundColor: 'rgba(50, 50, 50, 0.9)',
-                  textStyle: { color: '#fff' },
+                  formatter: function (params) {
+                    const data = params[0]
+                    const day = data.axisValue
+                    const completed = data.value[0]
+                    const total = data.value[1]
+                    const rate = data.value[2]
+                    return `${day}<br/>完成人数: ${completed}/${total}<br/>完成率: ${rate}%`
+                  },
                 },
-                grid: { top: 60, right: 30, bottom: 60, left: 60 },
+                legend: {
+                  data: ['完成人数', '完成率'],
+                  top: 30,
+                },
+                grid: { top: 80, right: 60, bottom: 60, left: 60 },
                 xAxis: {
                   type: 'category',
-                  data: ['周一', '周二', '周三', '周四', '周五'],
-                  axisLabel: { fontSize: 12 },
+                  data: this.homeworkData.weeklyCompletion.map(
+                    (item) => item.day
+                  ),
+                  axisLabel: {
+                    fontSize: 12,
+                    color: '#6b7280',
+                  },
                 },
-                yAxis: {
-                  type: 'value',
-                  max: 45,
-                  axisLabel: { fontSize: 12 },
-                },
+                yAxis: [
+                  {
+                    type: 'value',
+                    name: '人数',
+                    position: 'left',
+                    axisLabel: {
+                      formatter: '{value}人',
+                      fontSize: 12,
+                      color: '#6b7280',
+                    },
+                  },
+                  {
+                    type: 'value',
+                    name: '完成率',
+                    position: 'right',
+                    axisLabel: {
+                      formatter: '{value}%',
+                      fontSize: 12,
+                      color: '#6b7280',
+                    },
+                    max: 100,
+                  },
+                ],
                 series: [
                   {
-                    name: '提交人数',
+                    name: '完成人数',
                     type: 'bar',
-                    data: [42, 38, 45, 41, 39],
+                    data: this.homeworkData.weeklyCompletion.map((item) => [
+                      item.completed,
+                      item.total,
+                      item.rate,
+                    ]),
                     itemStyle: {
                       color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
                         { offset: 0, color: '#667eea' },
@@ -1981,51 +2164,140 @@
                     },
                     barWidth: '60%',
                   },
+                  {
+                    name: '完成率',
+                    type: 'line',
+                    yAxisIndex: 1,
+                    data: this.homeworkData.weeklyCompletion.map(
+                      (item) => item.rate
+                    ),
+                    itemStyle: {
+                      color: '#f59e0b',
+                    },
+                    lineStyle: {
+                      color: '#f59e0b',
+                      width: 3,
+                    },
+                    symbol: 'circle',
+                    symbolSize: 8,
+                  },
                 ],
               })
+            } else if (homeworkChartEl) {
+              setTimeout(() => this.initHomeworkCharts(), 200)
+              return
             }
 
-            // 错因热力图
+            // 班级错因热力图
             const errorHeatMapEl = document.getElementById('errorHeatMap')
-            if (errorHeatMapEl) {
+
+            if (errorHeatMapEl && errorHeatMapEl.offsetWidth > 0) {
+              // 清除可能存在的旧图表实例
+              echarts.dispose(errorHeatMapEl)
               const errorHeatMap = echarts.init(errorHeatMapEl)
-              const errorData = [
-                { name: '小数计算', value: 23 },
-                { name: '应用题理解', value: 18 },
-                { name: '几何图形', value: 15 },
-                { name: '单位换算', value: 12 },
-                { name: '分数运算', value: 10 },
-                { name: '概念理解', value: 8 },
-              ]
               errorHeatMap.setOption({
                 title: {
-                  text: '错误类型分布',
-                  textStyle: { fontSize: 16, fontWeight: 'bold' },
+                  text: '三年级2班 - 数学错因分析热力图',
+                  left: 'center',
+                  textStyle: {
+                    fontSize: 16,
+                    fontWeight: 'bold',
+                    color: '#374151',
+                  },
                 },
                 tooltip: {
-                  trigger: 'item',
-                  formatter: '{a} <br/>{b}: {c}人 ({d}%)',
+                  position: 'top',
+                  formatter: function (params) {
+                    const knowledgePoint =
+                      this.homeworkData.errorTypes[params.data[1] + 1][0]
+                    const errorCount =
+                      params.data[0] === 0
+                        ? this.homeworkData.errorTypes[params.data[1] + 1][1]
+                        : this.homeworkData.errorTypes[params.data[1] + 1][2]
+                    const type = params.data[0] === 0 ? '错误次数' : '学生人数'
+                    return `${knowledgePoint}<br/>${type}: ${errorCount}${
+                      params.data[0] === 0 ? '次' : '人'
+                    }`
+                  }.bind(this),
+                },
+                grid: {
+                  height: '70%',
+                  top: '15%',
+                  left: '15%',
+                  right: '10%',
+                },
+                xAxis: {
+                  type: 'category',
+                  data: ['错误频次', '学生人数'],
+                  splitArea: {
+                    show: true,
+                  },
+                  axisLabel: {
+                    fontSize: 12,
+                    color: '#6b7280',
+                  },
+                },
+                yAxis: {
+                  type: 'category',
+                  data: this.homeworkData.errorTypes
+                    .slice(1)
+                    .map((item) => item[0])
+                    .reverse(),
+                  splitArea: {
+                    show: true,
+                  },
+                  axisLabel: {
+                    fontSize: 12,
+                    color: '#6b7280',
+                  },
+                },
+                visualMap: {
+                  min: 0,
+                  max: 30,
+                  calculable: true,
+                  orient: 'horizontal',
+                  left: 'center',
+                  bottom: '5%',
+                  inRange: {
+                    color: ['#e0f2fe', '#0369a1', '#1e40af', '#dc2626'],
+                  },
                 },
                 series: [
                   {
-                    name: '错误分布',
-                    type: 'pie',
-                    radius: ['40%', '70%'],
-                    center: ['50%', '60%'],
-                    data: errorData,
+                    name: '错因热力图',
+                    type: 'heatmap',
+                    data: this.homeworkData.errorTypes
+                      .slice(1)
+                      .map((item, index) => [
+                        0,
+                        index,
+                        item[1], // 错误次数
+                      ])
+                      .concat(
+                        this.homeworkData.errorTypes
+                          .slice(1)
+                          .map((item, index) => [
+                            1,
+                            index,
+                            item[2], // 学生人数
+                          ])
+                      ),
+                    label: {
+                      show: true,
+                      fontSize: 12,
+                      fontWeight: 'bold',
+                    },
                     emphasis: {
                       itemStyle: {
                         shadowBlur: 10,
-                        shadowOffsetX: 0,
                         shadowColor: 'rgba(0, 0, 0, 0.5)',
                       },
-                    },
-                    label: {
-                      fontSize: 12,
                     },
                   },
                 ],
               })
+            } else if (errorHeatMapEl) {
+              setTimeout(() => this.initHomeworkCharts(), 200)
             }
           },
           initErrorCharts() {
