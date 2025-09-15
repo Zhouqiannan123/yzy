@@ -1,0 +1,2118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>智能作业批阅系统 - 学校老师端演示</title>
+    <script src="./vue.js"></script>
+    <script src="https://unpkg.com/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://unpkg.com/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: 'PingFang SC', -apple-system, BlinkMacSystemFont,
+          'Segoe UI', sans-serif;
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+      }
+
+      .header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 25px 20px;
+        text-align: center;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(
+          circle,
+          rgba(255, 255, 255, 0.1) 0%,
+          transparent 70%
+        );
+        animation: float 6s ease-in-out infinite;
+      }
+
+      @keyframes float {
+        0%,
+        100% {
+          transform: translateY(0px);
+        }
+        50% {
+          transform: translateY(-20px);
+        }
+      }
+
+      .header h1 {
+        font-size: 32px;
+        font-weight: 700;
+        margin-bottom: 8px;
+        position: relative;
+        z-index: 1;
+      }
+
+      .header .subtitle {
+        font-size: 18px;
+        opacity: 0.9;
+        position: relative;
+        z-index: 1;
+      }
+
+      .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 30px 20px;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 25px;
+        margin-bottom: 40px;
+      }
+
+      .stat-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 30px;
+        border-radius: 20px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        transform: translateY(0);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(
+          45deg,
+          transparent 30%,
+          rgba(255, 255, 255, 0.1) 50%,
+          transparent 70%
+        );
+        transform: translateX(-100%);
+        transition: transform 0.6s;
+      }
+
+      .stat-card:hover::before {
+        transform: translateX(100%);
+      }
+
+      .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(102, 126, 234, 0.4);
+      }
+
+      .stat-number {
+        font-size: 48px;
+        font-weight: 800;
+        margin-bottom: 10px;
+        position: relative;
+        z-index: 1;
+      }
+
+      .stat-label {
+        font-size: 16px;
+        opacity: 0.9;
+        position: relative;
+        z-index: 1;
+      }
+
+      .nav-tabs {
+        display: flex;
+        background: white;
+        border-radius: 15px;
+        padding: 8px;
+        margin-bottom: 30px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        overflow-x: auto;
+      }
+
+      .nav-tab {
+        flex: 1;
+        padding: 15px 20px;
+        text-align: center;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: 600;
+        color: #6b7280;
+        transition: all 0.3s ease;
+        white-space: nowrap;
+        min-width: 120px;
+      }
+
+      .nav-tab:hover {
+        background: #f3f4f6;
+        color: #374151;
+      }
+
+      .nav-tab.active {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+      }
+
+      .content-card {
+        background: white;
+        border-radius: 20px;
+        padding: 30px;
+        box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08);
+        margin-bottom: 25px;
+        border: 1px solid #f0f0f0;
+      }
+
+      .card-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: #1f2937;
+        margin-bottom: 25px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .class-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px;
+        background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+        border-radius: 15px;
+        margin-bottom: 15px;
+        border: 2px solid transparent;
+        transition: all 0.3s ease;
+      }
+
+      .class-item:hover {
+        border-color: #667eea;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.15);
+      }
+
+      .class-info h4 {
+        font-size: 18px;
+        font-weight: 600;
+        color: #1f2937;
+        margin-bottom: 8px;
+      }
+
+      .class-info p {
+        color: #6b7280;
+        font-size: 14px;
+      }
+
+      .btn {
+        padding: 12px 24px;
+        border: none;
+        border-radius: 10px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        color: white;
+      }
+
+      .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(59, 130, 246, 0.3);
+      }
+
+      .btn-success {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+      }
+
+      .btn-success:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(16, 185, 129, 0.3);
+      }
+
+      .chart-container {
+        height: 350px;
+        margin-top: 20px;
+        border-radius: 10px;
+        overflow: hidden;
+      }
+
+      .student-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 20px;
+      }
+
+      .student-card {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        border: 2px solid #f0f0f0;
+        transition: all 0.3s ease;
+      }
+
+      .student-card:hover {
+        border-color: #667eea;
+        transform: translateY(-3px);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+      }
+
+      .student-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+      }
+
+      .student-name {
+        font-size: 16px;
+        font-weight: 600;
+        color: #1f2937;
+      }
+
+      .score-badge {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .score-excellent {
+        background: #dcfce7;
+        color: #16a34a;
+      }
+      .score-good {
+        background: #dbeafe;
+        color: #2563eb;
+      }
+      .score-average {
+        background: #fef3c7;
+        color: #d97706;
+      }
+      .score-poor {
+        background: #fee2e2;
+        color: #dc2626;
+      }
+
+      .group-container {
+        border: 2px solid #e5e7eb;
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 20px;
+        background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+      }
+
+      .group-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+      }
+
+      .group-badge {
+        padding: 8px 16px;
+        border-radius: 25px;
+        font-weight: 700;
+        font-size: 14px;
+      }
+
+      .level-basic {
+        background: #fef3c7;
+        color: #d97706;
+      }
+      .level-standard {
+        background: #dbeafe;
+        color: #2563eb;
+      }
+      .level-advanced {
+        background: #dcfce7;
+        color: #16a34a;
+      }
+
+      .students-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .student-tag {
+        background: white;
+        padding: 8px 14px;
+        border-radius: 20px;
+        font-size: 13px;
+        color: #374151;
+        border: 1px solid #d1d5db;
+        font-weight: 500;
+      }
+
+      .compliance-badge {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+        padding: 10px 20px;
+        border-radius: 25px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 20px;
+      }
+
+      .script-container {
+        background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+        border-left: 5px solid #3b82f6;
+        border-radius: 15px;
+        padding: 30px;
+        margin: 20px 0;
+      }
+
+      .script-section {
+        margin-bottom: 30px;
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      }
+
+      .script-section h4 {
+        color: #1f2937;
+        font-size: 18px;
+        font-weight: 700;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .error-example {
+        background: #fef7ff;
+        border: 1px solid #e879f9;
+        border-radius: 12px;
+        padding: 20px;
+        margin: 15px 0;
+      }
+
+      .error-example h5 {
+        color: #a21caf;
+        font-size: 16px;
+        font-weight: 600;
+        margin-bottom: 10px;
+      }
+
+      .assessment-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 20px;
+        background: #f8fafc;
+        padding: 25px;
+        border-radius: 15px;
+        margin: 20px 0;
+      }
+
+      .assessment-item {
+        text-align: center;
+        padding: 20px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      }
+
+      .assessment-score {
+        font-size: 32px;
+        font-weight: 800;
+        color: #3b82f6;
+        margin-bottom: 8px;
+      }
+
+      .assessment-label {
+        font-size: 14px;
+        color: #6b7280;
+        font-weight: 500;
+      }
+
+      .modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.6);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+        backdrop-filter: blur(5px);
+      }
+
+      .modal-content {
+        background: white;
+        border-radius: 20px;
+        padding: 40px;
+        max-width: 600px;
+        width: 90%;
+        max-height: 80vh;
+        overflow-y: auto;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      }
+
+      .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 2px solid #f0f0f0;
+      }
+
+      .close-btn {
+        background: none;
+        border: none;
+        font-size: 28px;
+        cursor: pointer;
+        color: #6b7280;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        transition: all 0.2s;
+      }
+
+      .close-btn:hover {
+        background: #f3f4f6;
+        color: #374151;
+      }
+
+      .qr-container {
+        text-align: center;
+        padding: 20px;
+      }
+
+      .qr-container canvas {
+        border: 5px solid #f0f0f0;
+        border-radius: 15px;
+      }
+
+      .kpi-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 25px;
+        margin-bottom: 30px;
+      }
+
+      .kpi-card {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+        padding: 30px;
+        border-radius: 20px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(16, 185, 129, 0.3);
+      }
+
+      .kpi-number {
+        font-size: 42px;
+        font-weight: 800;
+        margin-bottom: 10px;
+      }
+
+      .kpi-label {
+        font-size: 16px;
+        opacity: 0.9;
+      }
+
+      .error-tracking-card {
+        border: 2px solid #f0f0f0;
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 20px;
+        background: white;
+        transition: all 0.3s ease;
+      }
+
+      .error-tracking-card:hover {
+        border-color: #667eea;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+      }
+
+      .progress-bar {
+        background: #f3f4f6;
+        border-radius: 10px;
+        height: 8px;
+        margin: 10px 0;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        height: 100%;
+        border-radius: 10px;
+        transition: width 0.5s ease;
+      }
+
+      @media (max-width: 768px) {
+        .stats-grid {
+          grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        }
+
+        .nav-tabs {
+          flex-direction: column;
+          gap: 5px;
+        }
+
+        .class-item {
+          flex-direction: column;
+          gap: 15px;
+          text-align: center;
+        }
+
+        .group-header {
+          flex-direction: column;
+          gap: 15px;
+          text-align: center;
+        }
+      }
+
+      .fade-in {
+        animation: fadeIn 0.5s ease-in;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* 新增加载动画和通知样式 */
+      .loading-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 2000;
+        backdrop-filter: blur(5px);
+      }
+
+      .loading-spinner {
+        width: 60px;
+        height: 60px;
+        border: 6px solid #f3f3f3;
+        border-top: 6px solid #667eea;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      .notification {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+        padding: 15px 25px;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(16, 185, 129, 0.3);
+        z-index: 1500;
+        transform: translateX(400px);
+        transition: transform 0.3s ease;
+      }
+
+      .notification.show {
+        transform: translateX(0);
+      }
+
+      .progress-modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.7);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 2000;
+      }
+
+      .progress-content {
+        background: white;
+        border-radius: 20px;
+        padding: 40px;
+        text-align: center;
+        max-width: 500px;
+        width: 90%;
+      }
+
+      .progress-bar-container {
+        width: 100%;
+        height: 20px;
+        background: #f0f0f0;
+        border-radius: 10px;
+        overflow: hidden;
+        margin: 20px 0;
+      }
+
+      .progress-bar-fill {
+        height: 100%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        transition: width 0.3s ease;
+        border-radius: 10px;
+      }
+
+      .student-card-enhanced {
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+
+      .student-card-enhanced:hover {
+        transform: translateY(-5px) scale(1.02);
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+      }
+
+      .floating-buttons {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        z-index: 1000;
+      }
+
+      .floating-btn {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        border: none;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        font-size: 24px;
+        cursor: pointer;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        transition: all 0.3s ease;
+      }
+
+      .floating-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 40px rgba(102, 126, 234, 0.6);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <!-- 加载动画 -->
+      <div v-if="isLoading" class="loading-overlay">
+        <div class="loading-spinner"></div>
+      </div>
+
+      <!-- 通知 -->
+      <div
+        v-if="notification.show"
+        class="notification"
+        :class="{show: notification.show}"
+      >
+        {{ notification.message }}
+      </div>
+
+      <!-- 进度条弹窗 -->
+      <div v-if="showProgress" class="progress-modal">
+        <div class="progress-content">
+          <h3 style="color: #1f2937; margin-bottom: 20px">
+            {{ progressTitle }}
+          </h3>
+          <div class="progress-bar-container">
+            <div
+              class="progress-bar-fill"
+              :style="{width: progressPercent + '%'}"
+            ></div>
+          </div>
+          <p style="color: #6b7280">{{ progressText }}</p>
+          <p style="color: #667eea; font-weight: 600; margin-top: 15px">
+            {{ progressPercent }}%
+          </p>
+        </div>
+      </div>
+      <div class="header">
+        <h1>🎓 智能作业批阅系统</h1>
+        <p class="subtitle">学校老师端 - 王老师，您好！当前管理：三年级2班</p>
+      </div>
+
+      <div class="container">
+        <!-- 数据概览 -->
+        <div class="stats-grid fade-in">
+          <div class="stat-card">
+            <div class="stat-number">45</div>
+            <div class="stat-label">👥 班级学生总数</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-number">89%</div>
+            <div class="stat-label">📱 家长绑定率</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-number">156</div>
+            <div class="stat-label">📝 本周作业提交</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-number">8.2</div>
+            <div class="stat-label">⭐ 平均作业得分</div>
+          </div>
+        </div>
+
+        <!-- 导航标签 -->
+        <div class="nav-tabs">
+          <div
+            class="nav-tab"
+            :class="{active: activeTab === 'classes'}"
+            @click="switchTab('classes')"
+          >
+            📚 班级管理
+          </div>
+          <div
+            class="nav-tab"
+            :class="{active: activeTab === 'homework'}"
+            @click="switchTab('homework')"
+          >
+            📊 作业数据
+          </div>
+          <div
+            class="nav-tab"
+            :class="{active: activeTab === 'grouping'}"
+            @click="switchTab('grouping')"
+          >
+            👥 分层编排
+          </div>
+          <div
+            class="nav-tab"
+            :class="{active: activeTab === 'lecture'}"
+            @click="switchTab('lecture')"
+          >
+            🎯 讲评脚本
+          </div>
+          <div
+            class="nav-tab"
+            :class="{active: activeTab === 'assessment'}"
+            @click="switchTab('assessment')"
+          >
+            📈 作业评估
+          </div>
+          <div
+            class="nav-tab"
+            :class="{active: activeTab === 'errors'}"
+            @click="switchTab('errors')"
+          >
+            🔄 错题追踪
+          </div>
+        </div>
+
+        <!-- 班级管理 -->
+        <div v-show="activeTab === 'classes'" class="fade-in">
+          <div class="content-card">
+            <h3 class="card-title">📚 我的班级管理</h3>
+            <div
+              v-for="classItem in classes"
+              :key="classItem.id"
+              class="class-item"
+            >
+              <div class="class-info">
+                <h4>{{ classItem.name }}</h4>
+                <p>
+                  学生数量：{{ classItem.studentCount }}人 | 已绑定家长：{{
+                  classItem.bindedParents }}人 | 绑定率：{{
+                  Math.round(classItem.bindedParents / classItem.studentCount *
+                  100) }}%
+                </p>
+              </div>
+              <button class="btn btn-primary" @click="showQRCode(classItem)">
+                📱 生成班级二维码
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 作业数据 -->
+        <div v-show="activeTab === 'homework'" class="fade-in">
+          <div
+            style="
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 25px;
+              margin-bottom: 30px;
+            "
+          >
+            <div class="content-card">
+              <h3 class="card-title">📈 本周作业完成统计</h3>
+              <div class="chart-container" id="homeworkChart"></div>
+            </div>
+            <div class="content-card">
+              <h3 class="card-title">🔥 班级错因热力图</h3>
+              <div class="chart-container" id="errorHeatMap"></div>
+            </div>
+          </div>
+
+          <div class="content-card">
+            <h3 class="card-title">👨‍🎓 学生作业详细数据</h3>
+            <div class="student-grid">
+              <div
+                v-for="student in studentHomework"
+                :key="student.id"
+                class="student-card student-card-enhanced"
+                @click="showStudentDetails(student)"
+              >
+                <div class="student-header">
+                  <div>
+                    <div class="student-name">{{ student.name }}</div>
+                    <div
+                      style="font-size: 12px; color: #6b7280; margin-top: 5px"
+                    >
+                      学号：{{ student.studentId }}
+                    </div>
+                  </div>
+                  <span
+                    class="score-badge"
+                    :class="getScoreClass(student.averageScore)"
+                  >
+                    {{ student.averageScore }}分
+                  </span>
+                </div>
+                <div class="progress-bar">
+                  <div
+                    class="progress-fill"
+                    :style="{width: student.completionRate + '%'}"
+                  ></div>
+                </div>
+                <p style="font-size: 13px; color: #6b7280; margin-top: 10px">
+                  完成率：{{ student.completionRate }}% | 主要错误：{{
+                  student.errorPatterns.join('、') }}
+                </p>
+                <div
+                  style="
+                    text-align: center;
+                    margin-top: 15px;
+                    font-size: 12px;
+                    color: #667eea;
+                    font-weight: 600;
+                  "
+                >
+                  💡 点击查看详细数据
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 分层编排 -->
+        <div v-show="activeTab === 'grouping'" class="fade-in">
+          <div class="content-card">
+            <h3 class="card-title">🎯 智能分层作业编排</h3>
+
+            <div class="compliance-badge">✅ 符合"双减"政策要求</div>
+
+            <div
+              style="
+                background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+                padding: 25px;
+                border-radius: 15px;
+                margin-bottom: 30px;
+              "
+            >
+              <div
+                style="
+                  display: grid;
+                  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+                  gap: 20px;
+                  text-align: center;
+                "
+              >
+                <div>
+                  <div
+                    style="font-size: 28px; font-weight: 800; color: #0369a1"
+                  >
+                    0.75
+                  </div>
+                  <div style="color: #0369a1; font-weight: 600">
+                    作业负荷指数
+                  </div>
+                </div>
+                <div>
+                  <div
+                    style="font-size: 28px; font-weight: 800; color: #0369a1"
+                  >
+                    92%
+                  </div>
+                  <div style="color: #0369a1; font-weight: 600">有效作业率</div>
+                </div>
+                <div>
+                  <div
+                    style="font-size: 28px; font-weight: 800; color: #0369a1"
+                  >
+                    25分钟
+                  </div>
+                  <div style="color: #0369a1; font-weight: 600">
+                    平均完成时间
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div
+              v-for="group in studentGroups"
+              :key="group.level"
+              class="group-container"
+            >
+              <div class="group-header">
+                <div style="display: flex; align-items: center; gap: 15px">
+                  <span class="group-badge" :class="'level-' + group.level">
+                    {{ group.levelName }}
+                  </span>
+                  <div style="color: #6b7280; font-size: 14px">
+                    {{ group.students.length }}名学生 | 建议时长：{{
+                    group.duration }}分钟
+                  </div>
+                </div>
+                <button class="btn btn-success" @click="assignHomework(group)">
+                  📤 一键下发作业
+                </button>
+              </div>
+              <div class="students-list">
+                <span
+                  v-for="student in group.students"
+                  :key="student"
+                  class="student-tag"
+                >
+                  {{ student }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 讲评脚本 -->
+        <div v-show="activeTab === 'lecture'" class="fade-in">
+          <div class="content-card">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 30px;
+              "
+            >
+              <h3 class="card-title">🎯 明日讲评课脚本生成</h3>
+              <button class="btn btn-primary" @click="generatePPT">
+                📄 一键生成PPT课件
+              </button>
+            </div>
+
+            <div class="script-container">
+              <div class="script-section">
+                <h4>🎪 课堂导入环节</h4>
+                <p style="color: #4b5563; line-height: 1.8; font-size: 15px">
+                  <strong>导入问题：</strong
+                  >同学们，昨天的数学作业中，有一道关于小数除法的题目，班里有23位同学都做错了。你们知道问题出在哪里吗？让我们一起来找找原因。
+                </p>
+              </div>
+
+              <div class="script-section">
+                <h4>📝 典型错因深度分析</h4>
+                <div
+                  v-for="error in typicalErrors"
+                  :key="error.type"
+                  class="error-example"
+                >
+                  <h5>{{ error.type }}</h5>
+                  <div style="margin: 15px 0">
+                    <p style="margin: 8px 0">
+                      <strong>🔢 错误频率：</strong>{{ error.frequency }}% ({{
+                      Math.round(45 * error.frequency / 100) }}名学生)
+                    </p>
+                    <p style="margin: 8px 0">
+                      <strong>📋 典型例题：</strong>{{ error.example }}
+                    </p>
+                    <p style="margin: 8px 0; color: #dc2626">
+                      <strong>❌ 常见错误：</strong>{{ error.mistakes }}
+                    </p>
+                    <p style="margin: 8px 0; color: #16a34a">
+                      <strong>✅ 正确解法：</strong>{{ error.solution }}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="script-section">
+                <h4>⚠️ 易混淆知识点提醒</h4>
+                <ul
+                  style="color: #4b5563; line-height: 1.8; padding-left: 20px"
+                >
+                  <li style="margin: 10px 0">
+                    小数点位置的正确确定方法和移动规律
+                  </li>
+                  <li style="margin: 10px 0">被除数与除数小数位数的相互关系</li>
+                  <li style="margin: 10px 0">商的小数点位置判断技巧</li>
+                  <li style="margin: 10px 0">验算方法的多样化应用</li>
+                </ul>
+              </div>
+
+              <div class="script-section">
+                <h4>📋 重点板书设计</h4>
+                <ol
+                  style="color: #4b5563; line-height: 1.8; padding-left: 20px"
+                >
+                  <li style="margin: 10px 0; font-weight: 600">
+                    小数除法的标准计算步骤
+                  </li>
+                  <li style="margin: 10px 0; font-weight: 600">
+                    小数点移动的基本规律
+                  </li>
+                  <li style="margin: 10px 0; font-weight: 600">
+                    多种验算方法的对比
+                  </li>
+                  <li style="margin: 10px 0; font-weight: 600">
+                    常见错误的预防策略
+                  </li>
+                </ol>
+              </div>
+
+              <div class="script-section">
+                <h4>🎯 课后分层巩固清单</h4>
+                <div
+                  style="
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+                    gap: 20px;
+                  "
+                >
+                  <div
+                    style="
+                      background: #fef3c7;
+                      padding: 20px;
+                      border-radius: 12px;
+                    "
+                  >
+                    <h5 style="color: #d97706; margin-bottom: 10px">
+                      🟡 保底组 (15人)
+                    </h5>
+                    <p style="color: #92400e">
+                      基础计算练习 5题<br />预计完成时间：15分钟
+                    </p>
+                  </div>
+                  <div
+                    style="
+                      background: #dbeafe;
+                      padding: 20px;
+                      border-radius: 12px;
+                    "
+                  >
+                    <h5 style="color: #2563eb; margin-bottom: 10px">
+                      🔵 达标组 (25人)
+                    </h5>
+                    <p style="color: #1e40af">
+                      应用题练习 3题 + 计算题 3题<br />预计完成时间：20分钟
+                    </p>
+                  </div>
+                  <div
+                    style="
+                      background: #dcfce7;
+                      padding: 20px;
+                      border-radius: 12px;
+                    "
+                  >
+                    <h5 style="color: #16a34a; margin-bottom: 10px">
+                      🟢 冲刺组 (5人)
+                    </h5>
+                    <p style="color: #15803d">
+                      综合应用题 2题 + 拓展思考题 1题<br />预计完成时间：25分钟
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 作业评估 -->
+        <div v-show="activeTab === 'assessment'" class="fade-in">
+          <div class="content-card">
+            <h3 class="card-title">📊 作业有效性智能评估</h3>
+
+            <div
+              v-for="homework in homeworkAssessments"
+              :key="homework.id"
+              style="
+                margin-bottom: 40px;
+                border: 2px solid #f0f0f0;
+                border-radius: 15px;
+                padding: 25px;
+              "
+            >
+              <h4 style="color: #1f2937; font-size: 18px; margin-bottom: 20px">
+                {{ homework.title }}
+              </h4>
+
+              <div class="assessment-grid">
+                <div class="assessment-item">
+                  <div class="assessment-score">
+                    {{ homework.overallScore }}
+                  </div>
+                  <div class="assessment-label">综合得分</div>
+                </div>
+                <div class="assessment-item">
+                  <div class="assessment-score">{{ homework.coverage }}</div>
+                  <div class="assessment-label">知识覆盖面</div>
+                </div>
+                <div class="assessment-item">
+                  <div class="assessment-score">
+                    {{ homework.discrimination }}
+                  </div>
+                  <div class="assessment-label">能力区分度</div>
+                </div>
+                <div class="assessment-item">
+                  <div class="assessment-score">{{ homework.errorFocus }}</div>
+                  <div class="assessment-label">错因聚焦度</div>
+                </div>
+                <div class="assessment-item">
+                  <div class="assessment-score">
+                    {{ homework.reviewBenefit }}
+                  </div>
+                  <div class="assessment-label">讲评收益值</div>
+                </div>
+              </div>
+
+              <div
+                style="
+                  background: #f8fafc;
+                  padding: 20px;
+                  border-radius: 12px;
+                  margin-top: 20px;
+                "
+              >
+                <h5 style="color: #374151; margin-bottom: 15px">
+                  💡 个性化改进建议：
+                </h5>
+                <ul style="color: #4b5563; line-height: 1.6">
+                  <li
+                    v-for="suggestion in homework.suggestions"
+                    :key="suggestion"
+                    style="margin: 8px 0"
+                  >
+                    {{ suggestion }}
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 错题追踪 -->
+        <div v-show="activeTab === 'errors'" class="fade-in">
+          <div class="kpi-container">
+            <div class="kpi-card">
+              <div class="kpi-number">78%</div>
+              <div class="kpi-label">📈 班级错题消失率</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-number">85%</div>
+              <div class="kpi-label">🎯 7日知识保留率</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-number">156</div>
+              <div class="kpi-label">🔄 本周练习完成数</div>
+            </div>
+          </div>
+
+          <div
+            style="
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 25px;
+              margin-bottom: 30px;
+            "
+          >
+            <div class="content-card">
+              <h3 class="card-title">📈 错题消失率趋势</h3>
+              <div class="chart-container" id="errorTrendChart"></div>
+            </div>
+            <div class="content-card">
+              <h3 class="card-title">🎯 知识点掌握分布</h3>
+              <div class="chart-container" id="knowledgeChart"></div>
+            </div>
+          </div>
+
+          <div class="content-card">
+            <h3 class="card-title">👨‍🎓 学生错题追踪详情</h3>
+            <div
+              v-for="student in errorTracking"
+              :key="student.studentId"
+              class="error-tracking-card"
+            >
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  margin-bottom: 15px;
+                "
+              >
+                <div>
+                  <h4 style="color: #1f2937; margin-bottom: 5px">
+                    {{ student.studentName }}
+                  </h4>
+                  <p style="color: #6b7280; font-size: 14px">
+                    学号：{{ student.studentId }}
+                  </p>
+                </div>
+                <div style="display: flex; gap: 10px">
+                  <span class="score-badge score-good"
+                    >消失率 {{ student.disappearanceRate }}%</span
+                  >
+                  <span class="score-badge score-excellent"
+                    >保留率 {{ student.retentionRate }}%</span
+                  >
+                </div>
+              </div>
+
+              <div
+                style="
+                  display: grid;
+                  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+                  gap: 15px;
+                  margin: 15px 0;
+                "
+              >
+                <div style="text-align: center">
+                  <div
+                    style="font-size: 24px; font-weight: bold; color: #dc2626"
+                  >
+                    {{ student.errorCount }}
+                  </div>
+                  <div style="font-size: 12px; color: #6b7280">累计错题</div>
+                </div>
+                <div style="text-align: center">
+                  <div
+                    style="font-size: 24px; font-weight: bold; color: #2563eb"
+                  >
+                    {{ student.completedPractice }}
+                  </div>
+                  <div style="font-size: 12px; color: #6b7280">已完成练习</div>
+                </div>
+                <div style="text-align: center">
+                  <div
+                    style="font-size: 24px; font-weight: bold; color: #d97706"
+                  >
+                    {{ student.pendingReview }}
+                  </div>
+                  <div style="font-size: 12px; color: #6b7280">待复习题目</div>
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 10px; margin-top: 15px">
+                <button
+                  class="btn btn-primary"
+                  @click="viewErrorDetails(student)"
+                >
+                  📝 查看错题详情
+                </button>
+                <button
+                  class="btn btn-success"
+                  @click="generatePractice(student)"
+                >
+                  🎯 生成变式练习
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 二维码弹窗 -->
+      <div v-if="showQR" class="modal" @click="closeModal">
+        <div class="modal-content" @click.stop>
+          <div class="modal-header">
+            <h3>{{ selectedClass?.name }} - 家长绑定二维码</h3>
+            <button class="close-btn" @click="closeModal">×</button>
+          </div>
+          <div class="qr-container">
+            <div id="qrcode"></div>
+            <p style="margin: 20px 0; color: #6b7280; line-height: 1.6">
+              🔗 请将此二维码分享给家长<br />
+              📱 家长扫码即可快速绑定班级关系<br />
+              ⏰ 二维码有效期：7天
+            </p>
+            <div style="display: flex; gap: 10px; justify-content: center">
+              <button class="btn btn-primary" @click="downloadQR">
+                💾 下载高清二维码
+              </button>
+              <button class="btn btn-success" @click="shareQR">
+                📤 一键分享
+              </button>
+              <button class="btn btn-primary" @click="refreshQR">
+                🔄 重新生成
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 浮动按钮 -->
+      <div class="floating-buttons">
+        <button class="floating-btn" @click="showHelp" title="帮助">❓</button>
+        <button class="floating-btn" @click="toggleFullscreen" title="全屏">
+          📺
+        </button>
+      </div>
+    </div>
+
+    <script>
+      const { createApp } = Vue
+
+      createApp({
+        data() {
+          return {
+            activeTab: 'classes',
+            showQR: false,
+            selectedClass: null,
+            isLoading: false,
+            notification: {
+              show: false,
+              message: ''
+            },
+            showProgress: false,
+            progressTitle: '',
+            progressText: '',
+            progressPercent: 0,
+            classes: [
+              {
+                id: 'class_001',
+                name: '三年级2班',
+                studentCount: 45,
+                bindedParents: 40,
+              },
+            ],
+            studentHomework: [
+              {
+                id: 'S001',
+                name: '张小明',
+                studentId: 'S001',
+                averageScore: 9.2,
+                completionRate: 95,
+                errorPatterns: ['小数计算', '应用题理解'],
+              },
+              {
+                id: 'S002',
+                name: '李小红',
+                studentId: 'S002',
+                averageScore: 8.7,
+                completionRate: 88,
+                errorPatterns: ['几何图形', '单位换算'],
+              },
+              {
+                id: 'S003',
+                name: '王小刚',
+                studentId: 'S003',
+                averageScore: 7.3,
+                completionRate: 82,
+                errorPatterns: ['分数运算', '文字题'],
+              },
+              {
+                id: 'S004',
+                name: '赵小美',
+                studentId: 'S004',
+                averageScore: 9.5,
+                completionRate: 100,
+                errorPatterns: ['拓展思维'],
+              },
+              {
+                id: 'S005',
+                name: '陈小华',
+                studentId: 'S005',
+                averageScore: 6.8,
+                completionRate: 75,
+                errorPatterns: ['基础计算', '概念理解'],
+              },
+              {
+                id: 'S006',
+                name: '杨小东',
+                studentId: 'S006',
+                averageScore: 8.1,
+                completionRate: 90,
+                errorPatterns: ['应用题', '计算细节'],
+              },
+              {
+                id: 'S007',
+                name: '刘小西',
+                studentId: 'S007',
+                averageScore: 7.8,
+                completionRate: 85,
+                errorPatterns: ['几何概念', '图形分析'],
+              },
+              {
+                id: 'S008',
+                name: '孙小南',
+                studentId: 'S008',
+                averageScore: 8.9,
+                completionRate: 93,
+                errorPatterns: ['逻辑推理'],
+              },
+            ],
+            studentGroups: [
+              {
+                level: 'basic',
+                levelName: '保底组',
+                students: [
+                  '陈小华',
+                  '刘小军',
+                  '孙小丽',
+                  '周小波',
+                  '吴小芳',
+                  '郑小强',
+                  '马小玲',
+                  '朱小峰',
+                  '胡小娟',
+                  '曹小亮',
+                  '袁小雪',
+                  '邓小辉',
+                  '韩小琴',
+                  '冯小龙',
+                  '程小燕',
+                ],
+                duration: 20,
+              },
+              {
+                level: 'standard',
+                levelName: '达标组',
+                students: [
+                  '张小明',
+                  '李小红',
+                  '王小刚',
+                  '杨小东',
+                  '刘小西',
+                  '陈小南',
+                  '黄小北',
+                  '林小青',
+                  '何小紫',
+                  '宋小橙',
+                  '徐小蓝',
+                  '高小绿',
+                  '梁小黄',
+                  '谢小粉',
+                  '蔡小灰',
+                  '潘小白',
+                  '范小黑',
+                  '邱小棕',
+                  '石小银',
+                  '夏小金',
+                  '方小铜',
+                  '汪小铁',
+                  '田小钢',
+                  '余小木',
+                  '蒋小水',
+                ],
+                duration: 25,
+              },
+              {
+                level: 'advanced',
+                levelName: '冲刺组',
+                students: ['赵小美', '钱小帅', '孙小聪', '李小智', '周小慧'],
+                duration: 30,
+              },
+            ],
+            typicalErrors: [
+              {
+                type: '小数点位置错误',
+                frequency: 51,
+                example: '计算：3.6 ÷ 1.2 = ?',
+                mistakes: '将小数点位置放错，得出36或0.36等错误答案',
+                solution:
+                  '被除数和除数同时扩大相同倍数，使除数变为整数，再按整数除法计算',
+              },
+              {
+                type: '运算顺序混乱',
+                frequency: 33,
+                example: '计算：2.5 + 1.8 × 0.4 = ?',
+                mistakes: '先算加法再算乘法，得出1.72的错误答案',
+                solution:
+                  '严格按照四则运算顺序，先算乘除后算加减，得出正确答案3.22',
+              },
+              {
+                type: '单位换算错误',
+                frequency: 28,
+                example: '单位换算：1.5米 = ?厘米',
+                mistakes: '忘记进率关系，写成15厘米或1500厘米',
+                solution:
+                  '牢记长度单位间的进率关系，1米=100厘米，所以1.5米=150厘米',
+              },
+            ],
+            homeworkAssessments: [
+              {
+                id: 'hw_001',
+                title: '第三单元 小数除法综合练习',
+                overallScore: 8.5,
+                coverage: 9.2,
+                discrimination: 8.1,
+                errorFocus: 8.8,
+                reviewBenefit: 8.0,
+                suggestions: [
+                  '建议增加2-3道中等难度的应用题，提升学生能力区分度',
+                  '可以添加一道易错的单位换算题，增强错因聚焦效果',
+                  '题目类型覆盖较全面，建议保持现有知识点结构',
+                  '建议在第3、5题之间增加一道过渡性题目，优化难度梯度',
+                ],
+              },
+              {
+                id: 'hw_002',
+                title: '第二单元 分数加减法能力测试',
+                overallScore: 7.8,
+                coverage: 8.5,
+                discrimination: 7.2,
+                errorFocus: 7.9,
+                reviewBenefit: 7.6,
+                suggestions: [
+                  '题目难度梯度不够明显，建议增加1-2道挑战性题目',
+                  '可以增加更多通分方法的多样化考查',
+                  '建议加入更多生活化的分数应用场景题目',
+                  '第6题可以改为综合性更强的题目，提升整体区分度',
+                ],
+              },
+            ],
+            errorTracking: [
+              {
+                studentId: 'S001',
+                studentName: '张小明',
+                disappearanceRate: 85,
+                retentionRate: 92,
+                errorCount: 8,
+                completedPractice: 6,
+                pendingReview: 2,
+              },
+              {
+                studentId: 'S002',
+                studentName: '李小红',
+                disappearanceRate: 78,
+                retentionRate: 88,
+                errorCount: 12,
+                completedPractice: 9,
+                pendingReview: 3,
+              },
+              {
+                studentId: 'S003',
+                studentName: '王小刚',
+                disappearanceRate: 65,
+                retentionRate: 75,
+                errorCount: 15,
+                completedPractice: 10,
+                pendingReview: 5,
+              },
+              {
+                studentId: 'S005',
+                studentName: '陈小华',
+                disappearanceRate: 58,
+                retentionRate: 70,
+                errorCount: 18,
+                completedPractice: 11,
+                pendingReview: 7,
+              },
+              {
+                studentId: 'S006',
+                studentName: '杨小东',
+                disappearanceRate: 82,
+                retentionRate: 89,
+                errorCount: 9,
+                completedPractice: 7,
+                pendingReview: 2,
+              },
+              {
+                studentId: 'S007',
+                studentName: '刘小西',
+                disappearanceRate: 71,
+                retentionRate: 81,
+                errorCount: 11,
+                completedPractice: 8,
+                pendingReview: 3,
+              },
+            ],
+          }
+        },
+        mounted() {
+          this.$nextTick(() => {
+            this.initCharts()
+          })
+        },
+        methods: {
+          switchTab(tab) {
+            this.activeTab = tab
+            this.$nextTick(() => {
+              if (tab === 'homework') {
+                this.initHomeworkCharts()
+              } else if (tab === 'errors') {
+                this.initErrorCharts()
+              }
+            })
+          },
+          getScoreClass(score) {
+            if (score >= 9) return 'score-excellent'
+            if (score >= 8) return 'score-good'
+            if (score >= 7) return 'score-average'
+            return 'score-poor'
+          },
+          showQRCode(classItem) {
+            this.selectedClass = classItem
+            this.showQR = true
+            this.$nextTick(() => {
+              this.generateQRCode()
+            })
+          },
+          closeModal() {
+            this.showQR = false
+          },
+          generateQRCode() {
+            const qrContainer = document.getElementById('qrcode')
+            if (qrContainer) {
+              qrContainer.innerHTML = ''
+              QRCode.toCanvas(
+                qrContainer,
+                `https://homework.school.cn/bind?classId=${
+                  this.selectedClass.id
+                }&teacherId=T001&timestamp=${Date.now()}`,
+                {
+                  width: 200,
+                  margin: 2,
+                  color: {
+                    dark: '#000000',
+                    light: '#FFFFFF',
+                  },
+                }
+              )
+            }
+          },
+          downloadQR() {
+            const canvas = document.querySelector('#qrcode canvas')
+            if (canvas) {
+              const link = document.createElement('a')
+              link.download = `${this.selectedClass.name}-家长绑定二维码.png`
+              link.href = canvas.toDataURL()
+              link.click()
+              this.showNotification('🎉 二维码已成功下载到本地！')
+            }
+          },
+          shareQR() {
+            this.showNotification('📤 分享链接已复制到剪贴板！')
+            const shareText = `请家长扫码绑定${this.selectedClass.name}\n绑定链接：https://homework.school.cn/bind?classId=${this.selectedClass.id}`
+            if (navigator.clipboard) {
+              navigator.clipboard.writeText(shareText)
+            }
+          },
+          refreshQR() {
+            this.showProgressModal('🔄 重新生成中...', '正在生成新的二维码')
+            let progress = 0
+            const interval = setInterval(() => {
+              progress += 20
+              this.progressPercent = progress
+              if (progress >= 100) {
+                clearInterval(interval)
+                setTimeout(() => {
+                  this.hideProgressModal()
+                  this.generateQRCode()
+                  this.showNotification('✨ 二维码已重新生成！')
+                }, 500)
+              }
+            }, 200)
+          },
+          assignHomework(group) {
+            this.showProgressModal(
+              '📚 正在下发作业...',
+              `为 ${group.levelName} 学生分配个性化作业`
+            )
+
+            let progress = 0
+            const tasks = [
+              '初始化系统',
+              '分析学生数据',
+              '生成个性化题目',
+              '检查作业负荷',
+              '发送通知',
+            ]
+
+            const interval = setInterval(() => {
+              progress += 20
+              this.progressPercent = progress
+              this.progressText = `正在${
+                tasks[Math.floor(progress / 20) - 1] || '完成'
+              }...`
+
+              if (progress >= 100) {
+                clearInterval(interval)
+                setTimeout(() => {
+                  this.hideProgressModal()
+                  this.showNotification(
+                    `✅ ${group.levelName}作业下发成功！${group.students.length}名学生已收到`
+                  )
+                  this.updateHomeworkStats()
+                }, 500)
+              }
+            }, 800)
+          },
+          generatePPT() {
+            this.showProgressModal('🎆 正在生成PPT课件...', '正在分析错题数据')
+
+            let progress = 0
+            const steps = [
+              '分析错题数据',
+              '生成课堂导入',
+              '创建错因分析图表',
+              '设计互动环节',
+              '生成板书模板',
+              '打包PPT文件',
+            ]
+
+            const interval = setInterval(() => {
+              progress += Math.random() * 15 + 10
+              if (progress > 100) progress = 100
+              this.progressPercent = Math.floor(progress)
+
+              const stepIndex = Math.floor(progress / 16.67)
+              this.progressText = steps[stepIndex] || '完成生成'
+
+              if (progress >= 100) {
+                clearInterval(interval)
+                setTimeout(() => {
+                  this.hideProgressModal()
+                  this.showNotification('🎉 PPT课件生成完成！已自动下载')
+                }, 500)
+              }
+            }, 600)
+          },
+          viewErrorDetails(student) {
+            this.isLoading = true
+            setTimeout(() => {
+              this.isLoading = false
+              this.showNotification(
+                `正在加载 ${student.studentName} 的详细错题分析...`
+              )
+              setTimeout(() => {
+                alert(
+                  `📊 ${student.studentName} 错题分析报告\n\n🎯 主要错误类型：\n• 小数计算精度问题 (32%)\n• 应用题理解偏差 (28%)\n• 运算步骤遗漏 (25%)\n• 其他问题 (15%)\n\n📋 个性化练习：\n✅ 已生成同构题：5道\n✅ 已生成变式题：3道\n✅ 微课讲解：已观看2个\n⏳ 7日复现检测：待进行1次\n\n📈 进步趋势：上升 ↗️`
+                )
+              }, 1000)
+            }, 1500)
+          },
+          generatePractice(student) {
+            this.showProgressModal(
+              '🎯 AI正在生成个性化练习...',
+              `为 ${student.studentName} 分析薄弱知识点`
+            )
+
+            let progress = 0
+            const aiTasks = [
+              '分析学生错题数据',
+              '识别薄弱知识点',
+              '生成同构题目',
+              '创建变式练习',
+              '制作微课视频',
+              '设置复习提醒',
+              '推送给学生和家长',
+            ]
+
+            const interval = setInterval(() => {
+              progress += Math.random() * 12 + 8
+              if (progress > 100) progress = 100
+              this.progressPercent = Math.floor(progress)
+
+              const taskIndex = Math.floor(progress / 14.3)
+              this.progressText = aiTasks[taskIndex] || '完成生成'
+
+              if (progress >= 100) {
+                clearInterval(interval)
+                setTimeout(() => {
+                  this.hideProgressModal()
+                  this.showNotification(
+                    `✨ 已为 ${student.studentName} 生成个性化练习！`
+                  )
+                }, 500)
+              }
+            }, 400)
+          },
+          // 新增辅助方法
+          showNotification(message) {
+            this.notification.message = message
+            this.notification.show = true
+            setTimeout(() => {
+              this.notification.show = false
+            }, 3000)
+          },
+          showProgressModal(title, text) {
+            this.progressTitle = title
+            this.progressText = text
+            this.progressPercent = 0
+            this.showProgress = true
+          },
+          hideProgressModal() {
+            this.showProgress = false
+          },
+          updateHomeworkStats() {
+            // 模拟更新统计数据
+            setTimeout(() => {
+              this.showNotification('📊 作业统计数据已更新')
+            }, 1000)
+          },
+          showHelp() {
+            alert(
+              '🎓 智能作业批阅系统帮助\n\n📚 班级管理：管理学生信息和家长绑定\n📊 作业数据：查看作业完成统计和错因分析\n👥 分层编排：根据学生能力智能分组\n🎯 讲评脚本：自动生成教学脚本和PPT\n📈 作业评估：评估作业有效性\n🔄 错题追踪：跟踪学生错题消化情况\n\n💡 点击各个标签页体验不同功能！'
+            )
+          },
+          toggleFullscreen() {
+            if (!document.fullscreenElement) {
+              document.documentElement.requestFullscreen()
+              this.showNotification('🔍 已进入全屏模式')
+            } else {
+              document.exitFullscreen()
+              this.showNotification('📱 已退出全屏模式')
+            }
+          },
+          showStudentDetails(student) {
+            this.isLoading = true
+            this.showNotification(`正在加载 ${student.name} 的详细数据...`)
+
+            setTimeout(() => {
+              this.isLoading = false
+              const recentScores = [8.5, 8.2, 9.0, 8.7, 9.2]
+              const improvementTrend =
+                recentScores[recentScores.length - 1] > recentScores[0]
+                  ? '📈 上升'
+                  : '📉 下降'
+
+              alert(
+                `📊 ${student.name} 详细学习报告\n\n🎯 基本信息：\n• 学号：${
+                  student.studentId
+                }\n• 平均得分：${student.averageScore}分\n• 作业完成率：${
+                  student.completionRate
+                }%\n• 班级排名：第${
+                  Math.floor(Math.random() * 15) + 1
+                }名\n\n📈 近期表现：\n• 最近5次作业得分：${recentScores.join(
+                  '分, '
+                )}分\n• 成绩趋势：${improvementTrend}\n• 进步幅度：${Math.abs(
+                  recentScores[recentScores.length - 1] - recentScores[0]
+                ).toFixed(1)}分\n\n🎯 薄弱环节：\n${student.errorPatterns
+                  .map((pattern) => `• ${pattern}：需要加强练习`)
+                  .join(
+                    '\n'
+                  )}\n\n💡 改进建议：\n• 增加基础计算练习\n• 提供针对性辅导\n• 定期复习错题`
+              )
+            }, 2000)
+          },
+          initCharts() {
+            this.initHomeworkCharts()
+          },
+          initHomeworkCharts() {
+            // 作业统计图表
+            const homeworkChartEl = document.getElementById('homeworkChart')
+            if (homeworkChartEl) {
+              const homeworkChart = echarts.init(homeworkChartEl)
+              homeworkChart.setOption({
+                title: {
+                  text: '每日作业完成情况',
+                  textStyle: { fontSize: 16, fontWeight: 'bold' },
+                },
+                tooltip: {
+                  trigger: 'axis',
+                  backgroundColor: 'rgba(50, 50, 50, 0.9)',
+                  textStyle: { color: '#fff' },
+                },
+                grid: { top: 60, right: 30, bottom: 60, left: 60 },
+                xAxis: {
+                  type: 'category',
+                  data: ['周一', '周二', '周三', '周四', '周五'],
+                  axisLabel: { fontSize: 12 },
+                },
+                yAxis: {
+                  type: 'value',
+                  max: 45,
+                  axisLabel: { fontSize: 12 },
+                },
+                series: [
+                  {
+                    name: '提交人数',
+                    type: 'bar',
+                    data: [42, 38, 45, 41, 39],
+                    itemStyle: {
+                      color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        { offset: 0, color: '#667eea' },
+                        { offset: 1, color: '#764ba2' },
+                      ]),
+                    },
+                    barWidth: '60%',
+                  },
+                ],
+              })
+            }
+
+            // 错因热力图
+            const errorHeatMapEl = document.getElementById('errorHeatMap')
+            if (errorHeatMapEl) {
+              const errorHeatMap = echarts.init(errorHeatMapEl)
+              const errorData = [
+                { name: '小数计算', value: 23 },
+                { name: '应用题理解', value: 18 },
+                { name: '几何图形', value: 15 },
+                { name: '单位换算', value: 12 },
+                { name: '分数运算', value: 10 },
+                { name: '概念理解', value: 8 },
+              ]
+              errorHeatMap.setOption({
+                title: {
+                  text: '错误类型分布',
+                  textStyle: { fontSize: 16, fontWeight: 'bold' },
+                },
+                tooltip: {
+                  trigger: 'item',
+                  formatter: '{a} <br/>{b}: {c}人 ({d}%)',
+                },
+                series: [
+                  {
+                    name: '错误分布',
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    center: ['50%', '60%'],
+                    data: errorData,
+                    emphasis: {
+                      itemStyle: {
+                        shadowBlur: 10,
+                        shadowOffsetX: 0,
+                        shadowColor: 'rgba(0, 0, 0, 0.5)',
+                      },
+                    },
+                    label: {
+                      fontSize: 12,
+                    },
+                  },
+                ],
+              })
+            }
+          },
+          initErrorCharts() {
+            // 错题消失率趋势
+            const errorTrendChartEl = document.getElementById('errorTrendChart')
+            if (errorTrendChartEl) {
+              const errorTrendChart = echarts.init(errorTrendChartEl)
+              errorTrendChart.setOption({
+                title: {
+                  text: '错题消失率变化趋势',
+                  textStyle: { fontSize: 16, fontWeight: 'bold' },
+                },
+                tooltip: { trigger: 'axis' },
+                grid: { top: 60, right: 30, bottom: 60, left: 60 },
+                xAxis: {
+                  type: 'category',
+                  data: ['第1周', '第2周', '第3周', '第4周', '第5周', '第6周'],
+                },
+                yAxis: {
+                  type: 'value',
+                  max: 100,
+                  axisLabel: { formatter: '{value}%' },
+                },
+                series: [
+                  {
+                    name: '错题消失率',
+                    type: 'line',
+                    data: [65, 72, 75, 78, 80, 78],
+                    itemStyle: { color: '#10b981' },
+                    lineStyle: { width: 3 },
+                    smooth: true,
+                    symbol: 'circle',
+                    symbolSize: 8,
+                  },
+                ],
+              })
+            }
+
+            // 知识点掌握分布
+            const knowledgeChartEl = document.getElementById('knowledgeChart')
+            if (knowledgeChartEl) {
+              const knowledgeChart = echarts.init(knowledgeChartEl)
+              knowledgeChart.setOption({
+                title: {
+                  text: '知识点掌握程度',
+                  textStyle: { fontSize: 16, fontWeight: 'bold' },
+                },
+                tooltip: { trigger: 'axis' },
+                grid: { top: 60, right: 30, bottom: 100, left: 60 },
+                xAxis: {
+                  type: 'category',
+                  data: [
+                    '小数计算',
+                    '分数运算',
+                    '几何图形',
+                    '应用题',
+                    '单位换算',
+                  ],
+                  axisLabel: {
+                    rotate: 45,
+                    fontSize: 11,
+                  },
+                },
+                yAxis: {
+                  type: 'value',
+                  max: 100,
+                  axisLabel: { formatter: '{value}%' },
+                },
+                series: [
+                  {
+                    name: '掌握率',
+                    type: 'bar',
+                    data: [72, 85, 78, 68, 82],
+                    itemStyle: {
+                      color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        { offset: 0, color: '#3b82f6' },
+                        { offset: 1, color: '#1d4ed8' },
+                      ]),
+                    },
+                    barWidth: '60%',
+                  },
+                ],
+              })
+            }
+          },
+        },
+      }).mount('#app')
+    </script>
+  </body>
+</html>
